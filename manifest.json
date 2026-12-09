@@ -1,0 +1,9 @@
+{
+	"id": "liquid-glass-display",
+	"name": "Liquid Glass Display",
+	"version": "0.1.261209",
+	"minAppVersion": "1.7.0",
+	"description": "Adds adaptive Liquid Glass refraction, specular rims, and slide-over translucent sidebars across your workspace.",
+	"author": "Ryan0221",
+	"isDesktopOnly": false
+}

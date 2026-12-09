@@ -1,0 +1,248 @@
+/* @settings
+name: Liquid Glass Display
+id: liquid-glass-display
+settings:
+  - id: lg-tint-heading
+    title: Optical Material & Tint
+    type: heading
+    level: 2
+    collapsed: false
+  - id: lg-blur
+    title: Backdrop Blur Radius
+    type: variable-number-slider
+    default: 14
+    min: 0
+    max: 32
+    step: 1
+    format: px
+  - id: lg-saturate
+    title: Backdrop Saturation
+    type: variable-number-slider
+    default: 165
+    min: 100
+    max: 240
+    step: 5
+    format: "%"
+  - id: lg-light-alpha
+    title: Light Mode Tint Opacity
+    type: variable-number-slider
+    default: 0.33
+    min: 0.10
+    max: 0.90
+    step: 0.02
+  - id: lg-dark-alpha
+    title: Dark Mode Tint Opacity
+    type: variable-number-slider
+    default: 0.40
+    min: 0.12
+    max: 0.92
+    step: 0.02
+  - id: lg-rim-alpha
+    title: Specular Rim Highlight
+    type: variable-number-slider
+    default: 0.68
+    min: 0
+    max: 1
+    step: 0.05
+  - id: lg-sidebar-width
+    title: Slide-Over Sidebar Width
+    type: variable-number-slider
+    default: 300
+    min: 240
+    max: 480
+    step: 10
+    format: px
+*/
+
+/* ==========================================================================
+   1. Adaptive Theme-Agnostic Tokens
+   ========================================================================== */
+body.lg-enabled.theme-light {
+	--lg-surface-bg: rgb(252 252 254 / var(--lg-light-alpha, 0.34));
+	--lg-ribbon-bg: rgb(252 252 254 / calc(var(--lg-light-alpha, 0.34) * 0.85));
+	--lg-rim-top: rgb(255 255 255 / var(--lg-rim-alpha, 0.75));
+	--lg-rim-bottom: rgb(0 0 0 / 0.08);
+	--lg-shadow: 0 12px 32px rgb(15 23 42 / 0.12);
+}
+
+body.lg-enabled.theme-dark {
+	--lg-surface-bg: rgb(28 30 36 / var(--lg-dark-alpha, 0.42));
+	--lg-ribbon-bg: rgb(28 30 36 / calc(var(--lg-dark-alpha, 0.42) * 0.85));
+	--lg-rim-top: rgb(255 255 255 / calc(var(--lg-rim-alpha, 0.75) * 0.45));
+	--lg-rim-bottom: rgb(255 255 255 / 0.08);
+	--lg-shadow: 0 14px 36px rgb(0 0 0 / 0.42);
+}
+
+/* ==========================================================================
+   2. Progressive Glass Material & Specular Rim Stack
+   ========================================================================== */
+body.lg-enabled.lg-surface-modals .modal,
+body.lg-enabled.lg-surface-modals .prompt,
+body.lg-enabled.lg-surface-modals .suggestion-container,
+body.lg-enabled.lg-surface-modals .menu:not(.mod-native),
+body.lg-enabled.lg-surface-modals .popover,
+body.lg-enabled.lg-surface-statusbar .status-bar,
+body.lg-enabled.lg-surface-headers .workspace-leaf-content[data-type="markdown"] .view-header,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-left-split,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-right-split {
+	background-color: var(--lg-surface-bg) !important;
+	-webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(var(--lg-saturate, 165%));
+	backdrop-filter: blur(var(--lg-blur, 14px)) saturate(var(--lg-saturate, 165%));
+	box-shadow:
+		inset 0 1px 0 0 var(--lg-rim-top),
+		inset 0 -1px 0 0 var(--lg-rim-bottom),
+		var(--lg-shadow);
+}
+
+/* Keep workspace ribbon crisp: subtle tint and thin specular border without heavy displacement */
+body.lg-enabled.lg-surface-ribbon .workspace-ribbon.side-dock-ribbon {
+	background-color: var(--lg-ribbon-bg) !important;
+	-webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(var(--lg-saturate, 165%));
+	backdrop-filter: blur(var(--lg-blur, 14px)) saturate(var(--lg-saturate, 165%));
+	border-right: 1px solid var(--lg-rim-bottom);
+	box-shadow: inset 0 1px 0 0 var(--lg-rim-top);
+}
+
+/* Chromium desktop applies SVG displacement refraction; WebKit/iOS ignores cleanly */
+body.lg-enabled:not(.lg-battery-saver).lg-surface-modals .modal,
+body.lg-enabled:not(.lg-battery-saver).lg-surface-modals .prompt,
+body.lg-enabled:not(.lg-battery-saver).lg-surface-modals .popover {
+	backdrop-filter: url(#lg-lens-filter) blur(var(--lg-blur, 14px)) saturate(var(--lg-saturate, 165%));
+}
+
+body.lg-enabled:not(.lg-battery-saver).lg-slide-over-sidebars .workspace-split.mod-left-split,
+body.lg-enabled:not(.lg-battery-saver).lg-slide-over-sidebars .workspace-split.mod-right-split {
+	backdrop-filter: url(#lg-lens-sidebar) blur(var(--lg-blur, 14px)) saturate(var(--lg-saturate, 165%));
+}
+
+/* Top-edge specular sheen on major glass surfaces */
+body.lg-enabled.lg-surface-modals .modal::after,
+body.lg-enabled.lg-surface-modals .prompt::after,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-left-split::after,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-right-split::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border-radius: inherit;
+	background: linear-gradient(
+		180deg,
+		rgb(255 255 255 / 0.14) 0%,
+		rgb(255 255 255 / 0.03) 28%,
+		transparent 55%
+	);
+	mix-blend-mode: screen;
+	z-index: 0;
+}
+
+/* Optional pointer-following specular glare (viewport-aligned via background-attachment: fixed) */
+body.lg-enabled.lg-pointer-specular .modal::before,
+body.lg-enabled.lg-pointer-specular .prompt::before,
+body.lg-enabled.lg-pointer-specular .workspace-split.mod-left-split::before,
+body.lg-enabled.lg-pointer-specular .workspace-split.mod-right-split::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border-radius: inherit;
+	background: radial-gradient(
+		260px circle at var(--lg-pointer-x, 50%) var(--lg-pointer-y, 50%),
+		rgb(255 255 255 / 0.14),
+		transparent 70%
+	);
+	background-attachment: fixed;
+	mix-blend-mode: screen;
+	z-index: 1;
+}
+
+/* ==========================================================================
+   3. Slide-Over Translucent Sidebars (Overlapping .mod-root)
+   ========================================================================== */
+body.lg-enabled.lg-slide-over-sidebars .workspace {
+	position: relative;
+}
+
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-left-split:not(.is-sidedock-collapsed) {
+	position: absolute;
+	top: 8px;
+	bottom: 8px;
+	left: calc(var(--ribbon-width, 44px) + 6px);
+	width: var(--lg-sidebar-width, 300px) !important;
+	z-index: var(--layer-sidedock, 10);
+	border-radius: 16px;
+	border: 1px solid var(--lg-rim-bottom);
+	overflow: hidden;
+	will-change: transform;
+}
+
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-right-split:not(.is-sidedock-collapsed) {
+	position: absolute;
+	top: 8px;
+	bottom: 8px;
+	right: 8px;
+	width: var(--lg-sidebar-width, 300px) !important;
+	z-index: var(--layer-sidedock, 10);
+	border-radius: 16px;
+	border: 1px solid var(--lg-rim-bottom);
+	overflow: hidden;
+	will-change: transform;
+}
+
+/* Keep internal sidebar leaf backgrounds transparent so outer drawer glass shows through */
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-left-split .workspace-leaf,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-left-split .workspace-leaf-content,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-right-split .workspace-leaf,
+body.lg-enabled.lg-slide-over-sidebars .workspace-split.mod-right-split .workspace-leaf-content {
+	background-color: transparent !important;
+}
+
+/* ==========================================================================
+   4. Floating View Headers & Status Bar Pill
+   ========================================================================== */
+body.lg-enabled.lg-surface-headers .workspace-leaf-content[data-type="markdown"] .view-header {
+	margin: 6px 12px 0;
+	border-radius: 12px;
+	border: 1px solid var(--lg-rim-bottom);
+}
+
+body.lg-enabled.lg-surface-statusbar .status-bar {
+	bottom: 10px;
+	right: 14px;
+	border-radius: 999px;
+	padding: 4px 14px;
+	border: 1px solid var(--lg-rim-bottom);
+}
+
+/* Ensure tooltips and dragged items always layer above glass panels */
+body.lg-enabled .tooltip {
+	z-index: var(--layer-tooltip, 70);
+}
+
+body.lg-enabled .workspace-tab-header.is-dragging {
+	z-index: var(--layer-dragged-item, 80);
+}
+
+/* ==========================================================================
+   5. Accessibility & Print Safeguards
+   ========================================================================== */
+@media print, (prefers-reduced-transparency: reduce) {
+	body.lg-enabled * {
+		-webkit-backdrop-filter: none !important;
+		backdrop-filter: none !important;
+		box-shadow: none !important;
+	}
+
+	body.lg-enabled *::before,
+	body.lg-enabled *::after {
+		display: none !important;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.lg-enabled .modal::before,
+	body.lg-enabled .prompt::before,
+	body.lg-enabled .workspace-split.mod-left-split::before,
+	body.lg-enabled .workspace-split.mod-right-split::before {
+		display: none !important;
+	}
+}
